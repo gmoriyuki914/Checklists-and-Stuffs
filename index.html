@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Checklists and Stuffs</title>
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%230284c7'/%3E%3Cpath d='M90 36L102 74L142 88L102 98L98 134L114 146L90 140L66 146L82 134L78 98L38 88L78 74Z' fill='%23ffffff'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%230284c7'/%3E%3Cpath d='M90 36L102 74L142 88L102 98L98 134L114 146L90 140L66 146L82 134L78 98L38 88L78 74Z' fill='%23ffffff'/%3E%3C/svg%3E">
 
     <style>
         *, *::before, *::after {
@@ -1232,6 +1234,7 @@
             </div>
 
             <div class="header-right">
+                <button type="button" id="app-update-btn" onclick="applyAppUpdate()" style="display:none; min-height:38px; padding:0 12px; border-radius:10px; border:none; background-color:#0284c7; color:#ffffff; font-weight:800; font-size:13px; cursor:pointer; align-items:center; gap:4px;">↻ 更新あり</button>
                 <div class="stopwatch-box">
                     <span id="stopwatch-display" class="font-mono-tech stopwatch-display">00:00.0</span>
                     <button type="button" id="stopwatch-toggle-btn" onclick="toggleStopwatch()" class="btn-sw-start">START</button>
@@ -3195,6 +3198,54 @@
             if (lbl) lbl.textContent = `${Math.round(chartState.zoom * 100)}%`;
         }
 
+        // ==================== 自動更新チェック（GitHub Pages対応） ====================
+        const APP_VERSION_KEY = 'haa_c152_app_sig_v1';
+        let latestRemoteSig = null;
+
+        async function checkForAppUpdates() {
+            try {
+                // http / https で開かれている場合のみリモートHTMLを確認（ローカルプレビュー時はスキップ）
+                if (!window.location || !/^https?:/.test(window.location.protocol)) return;
+
+                const cleanUrl = window.location.href.split('#')[0].split('?')[0];
+                const res = await fetch(`${cleanUrl}?_chk=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return;
+
+                const remoteHtml = await res.text();
+                if (!remoteHtml || remoteHtml.length < 500) return;
+
+                // リモートHTMLの文字数＋簡易ハッシュをバージョン署名として算出
+                let hash = 0;
+                for (let i = 0; i < remoteHtml.length; i++) {
+                    hash = ((hash << 5) - hash + remoteHtml.charCodeAt(i)) | 0;
+                }
+                const remoteSig = `${remoteHtml.length}_${hash}`;
+                const savedSig = localStorage.getItem(APP_VERSION_KEY);
+
+                if (!savedSig) {
+                    // 初回起動時は現在のバージョン署名を記録
+                    localStorage.setItem(APP_VERSION_KEY, remoteSig);
+                } else if (savedSig !== remoteSig) {
+                    latestRemoteSig = remoteSig;
+                    const btn = document.getElementById('app-update-btn');
+                    if (btn) {
+                        btn.style.display = 'inline-flex';
+                    }
+                    showToast('新しいバージョンがあります（右上の「更新あり」から更新）');
+                }
+            } catch (e) {
+                // オフライン時などはエラーを出さず静かにスキップ
+            }
+        }
+
+        function applyAppUpdate() {
+            if (latestRemoteSig) {
+                localStorage.setItem(APP_VERSION_KEY, latestRemoteSig);
+            }
+            const cleanUrl = window.location.href.split('#')[0].split('?')[0];
+            window.location.replace(`${cleanUrl}?v=${Date.now()}`);
+        }
+
         // ==================== 初期化 ====================
         let appBooted = false;
         function bootApp() {
@@ -3209,7 +3260,14 @@
             updateStopwatchUI();
             updateFlightCalculators();
             setMainView(appState.mainView || 'checklist');
+            checkForAppUpdates();
         }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                checkForAppUpdates();
+            }
+        });
 
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', bootApp);
