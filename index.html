@@ -1,0 +1,3222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Checklists and Stuffs</title>
+
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Meiryo', 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            user-select: none;
+        }
+
+        .canvas-wrap, #scratchpad-canvas {
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            user-select: none;
+            touch-action: none;
+        }
+
+        .font-mono-tech {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        /* アプリ全体レイアウト */
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            background-color: #f8fafc;
+        }
+
+        /* ヘッダー */
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 16px;
+            background-color: #ffffff;
+            border-bottom: 2px solid #e2e8f0;
+            flex-shrink: 0;
+            z-index: 20;
+        }
+
+        .brand-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background-color: #0284c7;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
+        .brand-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.2;
+        }
+
+        .brand-badge {
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 800;
+            border-radius: 999px;
+            background-color: #e0f2fe;
+            color: #075985;
+            border: 1px solid #bae6fd;
+        }
+
+        .brand-sub {
+            font-size: 12px;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .stopwatch-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background-color: #f1f5f9;
+            border: 2px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 4px 8px;
+        }
+
+        .stopwatch-display {
+            font-size: 16px;
+            font-weight: 800;
+            color: #0f172a;
+            min-width: 78px;
+            text-align: center;
+        }
+
+        .btn-sw-start {
+            min-height: 38px;
+            padding: 0 12px;
+            border-radius: 10px;
+            border: none;
+            background-color: #059669;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .btn-sw-stop {
+            min-height: 38px;
+            padding: 0 12px;
+            border-radius: 10px;
+            border: none;
+            background-color: #e11d48;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .btn-sw-reset {
+            min-height: 38px;
+            padding: 0 10px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background-color: #ffffff;
+            color: #1e293b;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        /* メイン領域 */
+        .app-main {
+            flex: 1;
+            display: flex;
+            flex-direction: row;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .hidden-view {
+            display: none !important;
+        }
+
+        /* チェックリストビュー */
+        .checklist-view {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            background-color: #f8fafc;
+        }
+
+        .phase-header {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 12px 18px;
+            flex-shrink: 0;
+        }
+
+        .phase-header-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .phase-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .phase-title {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .phase-badge {
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 800;
+            border-radius: 8px;
+            background-color: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+
+        .phase-subtitle {
+            margin: 2px 0 0;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .phase-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .progress-pill {
+            font-size: 15px;
+            font-weight: 700;
+            color: #334155;
+            background-color: #f1f5f9;
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .btn-add {
+            min-height: 46px;
+            padding: 0 14px;
+            border-radius: 12px;
+            border: none;
+            background-color: #0284c7;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-reset-phase {
+            min-height: 46px;
+            padding: 0 14px;
+            border-radius: 12px;
+            border: 2px solid #cbd5e1;
+            background-color: #ffffff;
+            color: #1e293b;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 10px;
+            background-color: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background-color: #10b981;
+            transition: width 0.2s ease;
+            border-radius: 999px;
+        }
+
+        .items-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .check-card {
+            width: 100%;
+            min-height: 58px;
+            padding: 12px 16px;
+            border-radius: 16px;
+            border: 2px solid #e2e8f0;
+            background-color: #ffffff;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            cursor: pointer;
+        }
+
+        .check-card.is-done {
+            background-color: #ecfdf5;
+            border-color: #6ee7b7;
+            color: #64748b;
+        }
+
+        .check-card.is-memory {
+            background-color: #fff1f2;
+            border-color: #fda4af;
+        }
+
+        .check-card.is-long {
+            align-items: flex-start;
+        }
+
+        .check-card-body {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .check-card-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            min-width: 0;
+        }
+
+        .challenge-text {
+            font-size: 17px;
+            font-weight: 800;
+            line-height: 1.35;
+            word-break: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .challenge-text.done {
+            text-decoration: line-through;
+            opacity: 0.75;
+        }
+
+        .challenge-text.memory {
+            text-decoration: underline;
+            text-decoration-color: #f43f5e;
+            text-decoration-thickness: 2px;
+        }
+
+        .tag-memory {
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 800;
+            border-radius: 6px;
+            background-color: #e11d48;
+            color: #ffffff;
+        }
+
+        .tag-custom {
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 6px;
+            background-color: #e0f2fe;
+            color: #075985;
+        }
+
+        .check-card-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .response-pill {
+            font-size: 14px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background-color: #f1f5f9;
+            color: #1e293b;
+            white-space: normal;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            text-align: right;
+            max-width: 240px;
+            line-height: 1.4;
+        }
+
+        .response-pill.done {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .response-block {
+            font-size: 14px;
+            font-weight: 600;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background-color: #f1f5f9;
+            color: #1e293b;
+            line-height: 1.5;
+            white-space: normal;
+            word-break: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .response-block.done {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .checkbox-box {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            border: 2px solid #cbd5e1;
+            background-color: #ffffff;
+            color: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            font-weight: 900;
+            flex-shrink: 0;
+        }
+
+        .checkbox-box.checked {
+            background-color: #059669;
+            border-color: #059669;
+            color: #ffffff;
+        }
+
+        .phase-footer {
+            background-color: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .btn-reset-all {
+            min-height: 46px;
+            padding: 0 16px;
+            border-radius: 12px;
+            border: 2px solid #fecdd3;
+            background-color: #fff1f2;
+            color: #be123c;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .btn-next-phase {
+            min-height: 46px;
+            padding: 0 20px;
+            border-radius: 12px;
+            border: none;
+            background-color: #0f172a;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        /* 手書きメモビュー */
+        .scratchpad-view {
+            flex: 1;
+            display: flex;
+            flex-direction: row;
+            min-width: 0;
+            min-height: 0;
+            background-color: #ffffff;
+        }
+
+        .canvas-wrap {
+            flex: 1;
+            position: relative;
+            min-width: 0;
+            min-height: 0;
+            background-color: #ffffff;
+            overflow: hidden;
+        }
+
+        .canvas-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background-color: rgba(255, 255, 255, 0.94);
+            padding: 6px 12px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            font-size: 13px;
+            font-weight: 700;
+            color: #334155;
+        }
+
+        .canvas-badge-pill {
+            font-size: 12px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background-color: #e0f2fe;
+            color: #075985;
+        }
+
+        #scratchpad-canvas {
+            touch-action: none;
+            cursor: crosshair;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .pad-dock {
+            width: 108px;
+            background-color: #f1f5f9;
+            border-left: 2px solid #e2e8f0;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .dock-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .dock-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: #64748b;
+            text-align: center;
+        }
+
+        .paper-btn {
+            width: 100%;
+            min-height: 42px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            border: 2px solid #cbd5e1;
+            background-color: #ffffff;
+            color: #334155;
+            cursor: pointer;
+        }
+
+        .paper-btn.active {
+            background-color: #0284c7;
+            color: #ffffff;
+            border-color: #0284c7;
+        }
+
+        .undo-dock-btn {
+            width: 100%;
+            min-height: 64px;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 800;
+            border: 2px solid #0284c7;
+            background-color: #e0f2fe;
+            color: #075985;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            justify-items: center;
+        }
+
+        .pen-color-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 999px;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+        }
+
+        .pen-color-btn.selected {
+            outline: 3px solid #38bdf8;
+        }
+
+        .tool-btn {
+            width: 100%;
+            min-height: 46px;
+            border-radius: 12px;
+            border: 2px solid #cbd5e1;
+            background-color: #ffffff;
+            color: #1e293b;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .tool-btn.active-eraser {
+            background-color: #e11d48;
+            color: #ffffff;
+            border-color: #be123c;
+        }
+
+        .tool-btn.danger {
+            background-color: #fff1f2;
+            color: #be123c;
+            border-color: #fecdd3;
+        }
+
+        /* 計算機ビュー */
+        .calc-view {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            background-color: #f8fafc;
+            overflow-y: auto;
+            padding: 16px 20px;
+            gap: 16px;
+        }
+
+        .calc-card {
+            background-color: #ffffff;
+            border: 2px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .calc-card-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+        }
+
+        .calc-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .calc-label {
+            font-size: 13px;
+            font-weight: 800;
+            color: #475569;
+        }
+
+        .calc-input {
+            width: 100%;
+            min-height: 52px;
+            padding: 0 14px;
+            border-radius: 12px;
+            border: 2px solid #cbd5e1;
+            font-size: 20px;
+            font-weight: 800;
+            color: #0f172a;
+            background-color: #f8fafc;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
+        .calc-quick-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .calc-chip {
+            min-height: 40px;
+            padding: 0 12px;
+            border-radius: 10px;
+            border: 2px solid #cbd5e1;
+            background-color: #ffffff;
+            color: #1e293b;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .calc-result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .calc-result-box {
+            background-color: #f1f5f9;
+            border: 2px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .calc-result-box.warn {
+            background-color: #fff1f2;
+            border-color: #fda4af;
+        }
+
+        .calc-result-box.ok {
+            background-color: #ecfdf5;
+            border-color: #6ee7b7;
+        }
+
+        .calc-result-label {
+            font-size: 12px;
+            font-weight: 800;
+            color: #64748b;
+        }
+
+        .calc-result-val {
+            font-size: 24px;
+            font-weight: 900;
+            color: #0f172a;
+        }
+
+        .calc-result-sub {
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        /* チャート閲覧ビュー */
+        .charts-view {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            background-color: #f8fafc;
+        }
+
+        .charts-topbar {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 10px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .folder-strip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .folder-chip {
+            min-height: 42px;
+            padding: 0 14px;
+            border-radius: 12px;
+            border: 2px solid #cbd5e1;
+            background-color: #ffffff;
+            color: #1e293b;
+            font-size: 14px;
+            font-weight: 800;
+            white-space: nowrap;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .folder-chip.active {
+            background-color: #0284c7;
+            color: #ffffff;
+            border-color: #0284c7;
+        }
+
+        .charts-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        /* ネイティブ <label> を使った確実なファイル選択ボタン */
+        .file-upload-label {
+            min-height: 42px;
+            padding: 0 12px;
+            border-radius: 12px;
+            background-color: #0284c7;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .file-upload-label input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .charts-body {
+            flex: 1;
+            display: flex;
+            flex-direction: row;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .chart-viewer-pane {
+            flex: 1;
+            position: relative;
+            background-color: #e2e8f0;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .chart-empty-state {
+            text-align: center;
+            padding: 24px;
+            color: #475569;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chart-img-stage {
+            transform-origin: center center;
+            transition: transform 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .chart-img-stage img {
+            display: block;
+            max-width: 100%;
+            max-height: 100%;
+            height: auto;
+            background-color: #ffffff;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+        }
+
+        .chart-pdf-wrap {
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .chart-pdf-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background-color: #ffffff;
+            transform-origin: center center;
+            transition: transform 0.15s ease;
+        }
+
+        .chart-right-list {
+            width: 224px;
+            background-color: #ffffff;
+            border-left: 2px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            flex-shrink: 0;
+        }
+
+        .chart-zoom-bar {
+            padding: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            background-color: #f8fafc;
+        }
+
+        .chart-items-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .chart-file-btn {
+            width: 100%;
+            min-height: 52px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            background-color: #f8fafc;
+            color: #0f172a;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .chart-file-btn.active {
+            background-color: #e0f2fe;
+            border-color: #0284c7;
+            color: #0c4a6e;
+        }
+
+        .chart-file-name {
+            font-size: 13px;
+            font-weight: 800;
+            word-break: break-word;
+            line-height: 1.3;
+        }
+
+        .chart-file-meta {
+            font-size: 11px;
+            color: #64748b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* 右端ナビゲーション */
+        .right-nav {
+            width: 164px;
+            background-color: #ffffff;
+            border-left: 2px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .mode-box {
+            padding: 8px;
+            background-color: #f1f5f9;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .mode-btn {
+            width: 100%;
+            min-height: 48px;
+            padding: 0 10px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 14px;
+            border: 2px solid #cbd5e1;
+            background-color: #ffffff;
+            color: #1e293b;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .mode-btn.active {
+            background-color: #0284c7;
+            color: #ffffff;
+            border-color: #0284c7;
+        }
+
+        .cat-grid {
+            padding: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            flex-shrink: 0;
+            background-color: #ffffff;
+        }
+
+        .cat-btn {
+            min-height: 38px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 800;
+            border: 1px solid #cbd5e1;
+            background-color: #f1f5f9;
+            color: #334155;
+            cursor: pointer;
+        }
+
+        .cat-btn.active {
+            background-color: #0f172a;
+            color: #ffffff;
+            border-color: #0f172a;
+        }
+
+        .cat-btn.emerg {
+            background-color: #fff1f2;
+            color: #be123c;
+            border-color: #fecdd3;
+        }
+
+        .cat-btn.emerg.active {
+            background-color: #e11d48;
+            color: #ffffff;
+            border-color: #e11d48;
+        }
+
+        .right-phase-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .phase-nav-btn {
+            width: 100%;
+            min-height: 50px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            background-color: #f8fafc;
+            color: #1e293b;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .phase-nav-btn.done {
+            background-color: #ecfdf5;
+            border-color: #6ee7b7;
+            color: #064e3b;
+        }
+
+        .phase-nav-btn.active {
+            background-color: #0284c7;
+            border-color: #0369a1;
+            color: #ffffff;
+        }
+
+        .phase-nav-title {
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1.25;
+        }
+
+        .phase-nav-meta {
+            font-size: 11px;
+            margin-top: 2px;
+            opacity: 0.85;
+        }
+
+        /* モーダル */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(15, 23, 42, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50;
+        }
+
+        .modal-backdrop.hidden-modal {
+            display: none;
+        }
+
+        .modal-card {
+            background-color: #ffffff;
+            border-radius: 20px;
+            border: 2px solid #e2e8f0;
+            width: 100%;
+            max-width: 440px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .modal-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .modal-input {
+            width: 100%;
+            min-height: 46px;
+            padding: 0 12px;
+            border-radius: 12px;
+            border: 2px solid #cbd5e1;
+            font-size: 15px;
+            font-weight: 600;
+            color: #0f172a;
+            background-color: #ffffff;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
+        .toast-banner {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #0f172a;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            padding: 10px 18px;
+            border-radius: 12px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            z-index: 60;
+        }
+
+        .toast-banner.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 640px) {
+            .brand-sub, .brand-badge {
+                display: none;
+            }
+            .right-nav {
+                width: 124px;
+            }
+            .pad-dock {
+                width: 86px;
+            }
+            .stopwatch-display {
+                min-width: 64px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- ==================== トップヘッダー ==================== -->
+        <header class="app-header">
+            <div class="brand-box">
+                <div style="min-width: 0;">
+                    <div class="brand-title-row">
+                        <span class="brand-title">Checklists and Stuffs</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <div class="stopwatch-box">
+                    <span id="stopwatch-display" class="font-mono-tech stopwatch-display">00:00.0</span>
+                    <button type="button" id="stopwatch-toggle-btn" onclick="toggleStopwatch()" class="btn-sw-start">START</button>
+                    <button type="button" onclick="resetStopwatch()" class="btn-sw-reset">RESET</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ==================== メイン領域（左コンテンツ + 右操作メニュー） ==================== -->
+        <main class="app-main">
+            <!-- ==================== チェックリストビュー ==================== -->
+            <section id="view-checklist" class="checklist-view">
+                <div class="phase-header">
+                    <div class="phase-header-top">
+                        <div style="min-width: 0;">
+                            <div class="phase-title-row">
+                                <h1 id="current-phase-title" class="phase-title">PREFLIGHT</h1>
+                                <span id="current-phase-badge" class="phase-badge">RD</span>
+                            </div>
+                            <p id="current-phase-subtitle" class="phase-subtitle">外周点検（全47項目）</p>
+                        </div>
+
+                        <div class="phase-actions">
+                            <span id="phase-progress-text" class="font-mono-tech progress-pill">0 / 0</span>
+                            <button type="button" onclick="openAddItemModal()" class="btn-add">+ 追加</button>
+                            <button type="button" onclick="resetCurrentPhase()" class="btn-reset-phase">戻す</button>
+                        </div>
+                    </div>
+
+                    <div class="progress-track">
+                        <div id="phase-progress-bar" class="progress-fill"></div>
+                    </div>
+                </div>
+
+                <div id="checklist-items-container" class="items-scroll"></div>
+
+                <div class="phase-footer">
+                    <button type="button" onclick="resetAllChecklists()" class="btn-reset-all">全リセット</button>
+                    <button type="button" onclick="goToNextPhase()" class="btn-next-phase">次の項目へ →</button>
+                </div>
+            </section>
+
+            <!-- ==================== 手書きメモ（スクラッチパッド）ビュー ==================== -->
+            <section id="view-scratchpad" class="scratchpad-view hidden-view">
+                <div class="canvas-wrap">
+                    <div class="canvas-badge">
+                        <span>Apple Pencil / 指で手書き</span>
+                        <span id="paper-label-badge" class="canvas-badge-pill">方眼</span>
+                    </div>
+                    <canvas id="scratchpad-canvas"></canvas>
+                </div>
+
+                <aside class="pad-dock">
+                    <div class="dock-group">
+                        <div class="dock-label">用紙</div>
+                        <button type="button" id="paper-btn-grid" onclick="setPaperTemplate('grid')" class="paper-btn active">方眼</button>
+                        <button type="button" id="undo-btn" onclick="undoStroke()" class="undo-dock-btn">↶ 戻す</button>
+                    </div>
+
+                    <div class="dock-group">
+                        <div class="dock-label">インク</div>
+                        <div class="color-grid">
+                            <button type="button" onclick="setPenColor('#0f172a', this)" class="pen-color-btn selected" style="background-color:#0f172a;" title="黒"></button>
+                            <button type="button" onclick="setPenColor('#1d4ed8', this)" class="pen-color-btn" style="background-color:#1d4ed8;" title="青"></button>
+                            <button type="button" onclick="setPenColor('#dc2626', this)" class="pen-color-btn" style="background-color:#dc2626;" title="赤"></button>
+                            <button type="button" onclick="setPenColor('#047857', this)" class="pen-color-btn" style="background-color:#047857;" title="緑"></button>
+                        </div>
+                    </div>
+
+                    <div class="dock-group">
+                        <button type="button" id="size-toggle-btn" onclick="cyclePenSize()" class="tool-btn">太さ: <span id="pen-size-label">中</span></button>
+                        <button type="button" id="eraser-btn" onclick="toggleEraser()" class="tool-btn">消ゴム</button>
+                        <button type="button" onclick="clearScratchpad()" class="tool-btn danger">全消去</button>
+                    </div>
+                </aside>
+            </section>
+
+            <!-- ==================== フライト簡易計算機ビュー ==================== -->
+            <section id="view-calculator" class="calc-view hidden-view">
+                <!-- 反方位 & 滑走路方位計算 -->
+                <div class="calc-card">
+                    <div class="calc-card-title">
+                        <span>反方位（Reciprocal Heading）計算</span>
+                        <span class="phase-badge">HDG ± 180°</span>
+                    </div>
+                    <div class="calc-grid">
+                        <div class="calc-field">
+                            <label class="calc-label" for="calc-hdg-input">現在方位 / 滑走路番号 (01〜360)</label>
+                            <input id="calc-hdg-input" type="number" inputmode="numeric" min="0" max="360" placeholder="例: 310 または 31" oninput="updateFlightCalculators()" class="font-mono-tech calc-input">
+                        </div>
+                        <div class="calc-result-box ok">
+                            <span class="calc-result-label">反方位 (RECIPROCAL)</span>
+                            <span id="calc-recip-val" class="font-mono-tech calc-result-val">---°</span>
+                            <span id="calc-recip-rwy" class="calc-result-sub">RWY -- ⇄ RWY --</span>
+                        </div>
+                    </div>
+                    <div class="calc-quick-row">
+                        <button type="button" onclick="adjustHeading(-90)" class="calc-chip">-90°</button>
+                        <button type="button" onclick="adjustHeading(-45)" class="calc-chip">-45°</button>
+                        <button type="button" onclick="adjustHeading(-10)" class="calc-chip">-10°</button>
+                        <button type="button" onclick="adjustHeading(10)" class="calc-chip">+10°</button>
+                        <button type="button" onclick="adjustHeading(45)" class="calc-chip">+45°</button>
+                        <button type="button" onclick="adjustHeading(90)" class="calc-chip">+90°</button>
+                    </div>
+                </div>
+
+                <!-- 横風・向かい風成分計算 -->
+                <div class="calc-card">
+                    <div class="calc-card-title">
+                        <span>横風・向かい風成分計算</span>
+                        <span class="phase-badge">C152 MAX X-WIND: 12 KT</span>
+                    </div>
+                    <div class="calc-grid">
+                        <div class="calc-field">
+                            <label class="calc-label" for="calc-rwy-input">滑走路 (例: 13 / 31 / 310)</label>
+                            <input id="calc-rwy-input" type="number" inputmode="numeric" min="0" max="360" placeholder="31" oninput="updateFlightCalculators()" class="font-mono-tech calc-input">
+                        </div>
+                        <div class="calc-field">
+                            <label class="calc-label" for="calc-wdir-input">風向 WIND DIR (°)</label>
+                            <input id="calc-wdir-input" type="number" inputmode="numeric" min="0" max="360" placeholder="270" oninput="updateFlightCalculators()" class="font-mono-tech calc-input">
+                        </div>
+                        <div class="calc-field">
+                            <label class="calc-label" for="calc-wspd-input">風速 WIND SPD (KT)</label>
+                            <input id="calc-wspd-input" type="number" inputmode="numeric" min="0" max="99" placeholder="15" oninput="updateFlightCalculators()" class="font-mono-tech calc-input">
+                        </div>
+                    </div>
+                    <div class="calc-quick-row">
+                        <button type="button" onclick="setQuickWind(10)" class="calc-chip">10 kt</button>
+                        <button type="button" onclick="setQuickWind(12)" class="calc-chip">12 kt</button>
+                        <button type="button" onclick="setQuickWind(15)" class="calc-chip">15 kt</button>
+                        <button type="button" onclick="setQuickWind(20)" class="calc-chip">20 kt</button>
+                        <button type="button" onclick="clearCalculatorInputs()" class="calc-chip" style="margin-left:auto; color:#be123c; border-color:#fecdd3;">クリア</button>
+                    </div>
+                    <div class="calc-result-grid">
+                        <div id="calc-xwind-box" class="calc-result-box">
+                            <span class="calc-result-label">横風成分 (CROSSWIND)</span>
+                            <span id="calc-xwind-val" class="font-mono-tech calc-result-val">-- kt</span>
+                            <span id="calc-xwind-dir" class="calc-result-sub">風向・風速を入力</span>
+                        </div>
+                        <div id="calc-hwind-box" class="calc-result-box">
+                            <span class="calc-result-label">正対風成分 (HEAD / TAIL)</span>
+                            <span id="calc-hwind-val" class="font-mono-tech calc-result-val">-- kt</span>
+                            <span id="calc-hwind-dir" class="calc-result-sub">角度差: --°</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== チャート閲覧ビュー ==================== -->
+            <section id="view-charts" class="charts-view hidden-view">
+                <div class="charts-topbar">
+                    <div id="chart-folder-strip" class="folder-strip"></div>
+
+                    <div class="charts-actions">
+                        <button type="button" onclick="openCreateFolderModal()" class="btn-reset-phase" style="min-height:42px; padding:0 12px; font-size:13px;">+ フォルダ</button>
+                        <label class="file-upload-label">
+                            <span>+ チャート追加</span>
+                            <input id="chart-file-input" type="file" multiple onchange="handleChartFilesSelected(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="charts-body">
+                    <div id="chart-viewer-pane" class="chart-viewer-pane">
+                        <div class="chart-empty-state">
+                            <div style="font-size:18px; font-weight:800; color:#0f172a;">チャートが選択されていません</div>
+                            <div style="font-size:13px; line-height:1.5;">「+ チャート追加」からPDFや画像（空港図・アプローチチャート・セクション図など）を選んで閲覧できます。</div>
+                            <label class="file-upload-label" style="min-height:48px; padding:0 18px; font-size:15px;">
+                                <span>ファイルを選択して追加</span>
+                                <input type="file" multiple onchange="handleChartFilesSelected(event)">
+                            </label>
+                        </div>
+                    </div>
+
+                    <aside class="chart-right-list">
+                        <div class="chart-zoom-bar">
+                            <button type="button" onclick="zoomChart(-0.2)" class="calc-chip" style="min-height:38px; padding:0;">－</button>
+                            <button type="button" id="chart-zoom-label" onclick="resetChartTransform()" class="calc-chip" style="min-height:38px; padding:0; font-size:12px;">100%</button>
+                            <button type="button" onclick="zoomChart(0.2)" class="calc-chip" style="min-height:38px; padding:0;">＋</button>
+                            <button type="button" onclick="rotateChart(-90)" class="calc-chip" style="min-height:38px; padding:0; font-size:12px;">↺ 90°</button>
+                            <button type="button" onclick="resetChartTransform()" class="calc-chip" style="min-height:38px; padding:0; font-size:11px;">リセット</button>
+                            <button type="button" onclick="rotateChart(90)" class="calc-chip" style="min-height:38px; padding:0; font-size:12px;">↻ 90°</button>
+                        </div>
+                        <div style="padding:6px 8px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; gap:4px;">
+                            <span id="chart-folder-count" style="font-size:11px; font-weight:800; color:#64748b;">0 件</span>
+                            <button type="button" id="delete-folder-btn" onclick="deleteCurrentFolder()" class="calc-chip" style="min-height:30px; padding:0 8px; font-size:11px; color:#be123c; border-color:#fecdd3; display:none;">フォルダ削除</button>
+                        </div>
+                        <div id="chart-list-container" class="chart-items-scroll"></div>
+                    </aside>
+                </div>
+            </section>
+
+            <!-- ==================== 右端メニュー：モード選択＆チェックリスト項目選択（縦配列） ==================== -->
+            <nav aria-label="右端操作メニュー" class="right-nav">
+                <div class="mode-box">
+                    <div class="dock-label" style="text-align:left; padding-left:2px;">メニュー</div>
+                    <button type="button" id="nav-mode-checklist" onclick="setMainView('checklist')" class="mode-btn active">チェックリスト</button>
+                    <button type="button" id="nav-mode-scratchpad" onclick="setMainView('scratchpad')" class="mode-btn">手書きメモ</button>
+                    <button type="button" id="nav-mode-charts" onclick="setMainView('charts')" class="mode-btn">チャート</button>
+                    <button type="button" id="nav-mode-calculator" onclick="setMainView('calculator')" class="mode-btn">計算機</button>
+                </div>
+
+                <div class="cat-grid">
+                    <button type="button" data-cat="normal" onclick="selectCategory('normal')" class="cat-btn active">NORM</button>
+                    <button type="button" data-cat="brief" onclick="selectCategory('brief')" class="cat-btn">BRIEF</button>
+                    <button type="button" data-cat="emergency" onclick="selectCategory('emergency')" class="cat-btn emerg">EMERG</button>
+                </div>
+
+                <div id="right-phase-list" class="right-phase-list"></div>
+            </nav>
+        </main>
+    </div>
+
+    <!-- ==================== 項目追加モーダル ==================== -->
+    <div id="add-item-modal" class="modal-backdrop hidden-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="modal-title">チェック項目を追加</h2>
+                <button type="button" onclick="closeAddItemModal()" class="btn-reset-phase" style="min-height:38px; padding:0 12px;">✕</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:700; margin-bottom:4px;">チェック項目（Challenge）</label>
+                    <input id="new-item-challenge" type="text" placeholder="例: HEADSET / ATC CHECK" class="modal-input">
+                </div>
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:700; margin-bottom:4px;">確認・応答（Response）</label>
+                    <input id="new-item-response" type="text" placeholder="例: ON / SET" class="modal-input">
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+                <button type="button" onclick="closeAddItemModal()" class="btn-reset-phase">キャンセル</button>
+                <button type="button" onclick="confirmAddItem()" class="btn-add">追加する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== フォルダ作成モーダル ==================== -->
+    <div id="create-folder-modal" class="modal-backdrop hidden-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="modal-title">チャートフォルダを作成</h2>
+                <button type="button" onclick="closeCreateFolderModal()" class="btn-reset-phase" style="min-height:38px; padding:0 12px;">✕</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:700; margin-bottom:4px;">フォルダ名（空港コードや用途）</label>
+                    <input id="new-folder-name" type="text" placeholder="例: KHIO / KTTD / アプローチ" class="modal-input">
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+                <button type="button" onclick="closeCreateFolderModal()" class="btn-reset-phase">キャンセル</button>
+                <button type="button" onclick="confirmCreateFolder()" class="btn-add">作成する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== チャート名変更モーダル ==================== -->
+    <div id="rename-chart-modal" class="modal-backdrop hidden-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="modal-title">チャート名を変更</h2>
+                <button type="button" onclick="closeRenameChartModal()" class="btn-reset-phase" style="min-height:38px; padding:0 12px;">✕</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:700; margin-bottom:4px;">新しい表示名</label>
+                    <input id="rename-chart-input" type="text" placeholder="例: KHIO Airport Diagram / ILS RWY 13R" class="modal-input">
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+                <button type="button" onclick="closeRenameChartModal()" class="btn-reset-phase">キャンセル</button>
+                <button type="button" onclick="confirmRenameChart()" class="btn-add">変更する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 通知トースト ==================== -->
+    <div id="toast-msg" class="toast-banner"></div>
+
+    <!-- ==================== アプリケーションロジック ==================== -->
+    <script>
+        // HAA Cessna 152 チェックリストデータ
+        const HAA_CHECKLIST_DATA = {
+            normal: [
+                {
+                    id: 'preflight',
+                    title: 'PREFLIGHT',
+                    badge: 'RD',
+                    subtitle: '外周点検（全47項目）',
+                    items: [
+                        ['1. LEFT FUEL LEVEL', 'CHECK'],
+                        ['2. RIGHT FUEL LEVEL', 'CHECK'],
+                        ['3. CHECK AROW DOCS / SQUAWKS', 'CHECK'],
+                        ['4. CONTROL LOCK', 'REMOVE'],
+                        ['5. IGNITION SWITCH', 'OFF'],
+                        ['6. AVIONICS MASTER', 'OFF'],
+                        ['7. MASTER SWITCH', 'ON'],
+                        ['8. AVIONICS FAN', 'CHECK AUDIBLY'],
+                        ['9. FUEL QUANTITIES', 'CHECK / CALL'],
+                        ['10. LIGHTS / PITOT HEAT', 'CHECK'],
+                        ['11. FLAPS / TRIM', 'DOWN / NEUTRAL'],
+                        ['12. MASTER SWITCH', 'OFF'],
+                        ['13. FUEL SHUTOFF VALVE', 'ON'],
+                        ['14. LEFT FUSELAGE', 'CHECK'],
+                        ['15. ANTENNAS', 'CHECK'],
+                        ['16. TAIL SURFACES', 'CHECK'],
+                        ['17. LEFT ELEVATOR', 'CHECK'],
+                        ['18. ACTUATOR CABLES', 'CHECK'],
+                        ['19. TAIL SKID', 'CHECK'],
+                        ['20. RUDDER / BOLTS', 'CHECK'],
+                        ['21. RIGHT ELEVATOR', 'CHECK'],
+                        ['22. TRIM ACTUATOR', 'CHECK'],
+                        ['23. RIGHT FUSELAGE', 'CHECK'],
+                        ['24. RIGHT FLAP', 'SECURE'],
+                        ['25. RIGHT AILERON', 'CHECK / FREE PLAY'],
+                        ['26. RIGHT WING', 'NO DAMAGE'],
+                        ['27. RIGHT MAIN GEAR', 'CHECK'],
+                        ['28. RIGHT BRAKE', 'CHECK'],
+                        ['29. OIL (4-6 QTS)', 'CHECK'],
+                        ['30. RIGHT ENGINE COWLING', 'CHECK'],
+                        ['31. NOSE GEAR / STRUT (3 IN)', 'CHECK'],
+                        ['32. PROPELLER / SPINNER', 'CHECK'],
+                        ['33. ALTERNATOR BELT / AIR FILTER', 'CHECK'],
+                        ['34. LEFT ENGINE COWLING', 'CHECK'],
+                        ['35. STATIC PORT', 'CLEAR'],
+                        ['36. PITOT TUBE', 'CLEAR'],
+                        ['37. FUEL VENT', 'CLEAR'],
+                        ['38. STALL WARNING', 'CLEAR'],
+                        ['39. LEFT WING', 'NO DAMAGE'],
+                        ['40. LEFT AILERON', 'CHECK / FREE PLAY'],
+                        ['41. LEFT FLAP', 'SECURE'],
+                        ['42. LEFT MAIN GEAR', 'CHECK'],
+                        ['43. LEFT BRAKE', 'CHECK'],
+                        ['44. FUEL STRAINER SUMP', 'SUMP'],
+                        ['45. LEFT FUEL DRAIN SUMP', 'SUMP'],
+                        ['46. RIGHT FUEL DRAIN SUMP', 'SUMP'],
+                        ['47. FINAL WALK-AROUND', 'TIEDOWNS / CHOCKS / CAPS / TOWBAR']
+                    ]
+                },
+                {
+                    id: 'before_start',
+                    title: 'BEFORE STARTING',
+                    badge: 'RD',
+                    subtitle: '始動前確認',
+                    items: [
+                        ['FINAL WALK-AROUND', 'VERIFY COMPLETE'],
+                        ['PREFLIGHT BRIEF', 'COMPLETE'],
+                        ['PASSENGER BRIEF', 'COMPLETE'],
+                        ['SEATBELTS / SEATS', 'ON / SET'],
+                        ['BRAKES', 'APPLY'],
+                        ['AVIONICS / ELECTRIC EQUIP', 'OFF'],
+                        ['KEY', 'IN IGNITION']
+                    ]
+                },
+                {
+                    id: 'starting',
+                    title: 'STARTING ENGINE',
+                    badge: 'RD',
+                    subtitle: 'エンジン始動',
+                    items: [
+                        ['FUEL SHUTOFF VALVE', 'ON'],
+                        ['CIRCUIT BREAKERS', 'IN'],
+                        ['MIXTURE', 'RICH'],
+                        ['THROTTLE', 'OPEN 1/4 INCH'],
+                        ['CARBURETOR HEAT', 'OFF'],
+                        ['FLASHING BEACON', 'ON'],
+                        ['PRIMER', 'AS REQ / CHECK LOCKED'],
+                        ['MASTER SWITCH', 'ON'],
+                        ['PROPELLER AREA', 'CLEAR'],
+                        ['IGNITION SWITCH', 'START'],
+                        ['THROTTLE', '1000 RPM'],
+                        ['OIL PRESSURE', 'ABOVE RED LINE'],
+                        ['MIXTURE', 'GROUND LEAN'],
+                        ['AVIONICS MASTER', 'ON'],
+                        ['GTN TRAFFIC AUDIO', 'ON'],
+                        ['LIGHTS', 'AS REQUIRED'],
+                        ['TRANSPONDER', 'ALT / SQUAWK 1200'],
+                        ['FLAPS', 'UP'],
+                        ['ATIS / CLEARANCE', 'AS REQUIRED']
+                    ]
+                },
+                {
+                    id: 'taxi',
+                    title: 'TAXI',
+                    badge: 'DV',
+                    subtitle: '地上走行',
+                    items: [
+                        ['TAXI BRIEFING', 'COMPLETE'],
+                        ['BRAKES', 'CHECK'],
+                        ['INSTRUMENTS', 'CHECK'],
+                        ['FLIGHT CONTROLS', 'SET FOR WIND']
+                    ]
+                },
+                {
+                    id: 'runup',
+                    title: 'RUNUP',
+                    badge: 'DV',
+                    subtitle: 'ランナップ点検',
+                    items: [
+                        ['BRAKES', 'APPLY'],
+                        ['THROTTLE', '1000 RPM'],
+                        ['CABIN DOORS', 'CLOSED / LOCKED'],
+                        ['FLIGHT CONTROLS', 'FREE / CORRECT'],
+                        ['FLIGHT INSTRUMENTS', 'CHECK / SET'],
+                        ['RADIOS / AVIONICS', 'SET'],
+                        ['FUEL SHUTOFF VALVE', 'ON'],
+                        ['TRIM', 'SET FOR TAKEOFF'],
+                        ['PRIMER', 'IN AND LOCKED'],
+                        ['MIXTURE', 'SET FOR ELEVATION'],
+                        ['THROTTLE', '1700 RPM'],
+                        ['CARBURETOR HEAT', 'CHECK RPM DROP / RISE'],
+                        ['MAGNETOS', 'MAX 125 DROP / ±50 L-R'],
+                        ['AMMETER', 'CHECK'],
+                        ['ENGINE INSTRUMENTS', 'CHECK'],
+                        ['SUCTION GAUGE', 'CHECK'],
+                        ['THROTTLE', 'IDLE CHECK / 1000 RPM'],
+                        ['MIXTURE', 'GROUND LEAN'],
+                        ['TAKEOFF BRIEFING', 'COMPLETE'],
+                        ['TAXI BRIEFING', 'COMPLETE']
+                    ]
+                },
+                {
+                    id: 'before_takeoff',
+                    title: 'BEFORE TAKEOFF',
+                    badge: 'DV',
+                    subtitle: '離陸前＆滑走路進入',
+                    items: [
+                        ['THROTTLE', '1000 RPM'],
+                        ['RADIOS', 'SET'],
+                        ['FLAPS', 'SET FOR TAKEOFF'],
+                        ['DOORS', 'CLOSED / LATCHED'],
+                        ['SAFETY CHECKS (RUNWAY)', 'COMPLETE'],
+                        ['MIXTURE', 'SET FOR ELEVATION'],
+                        ['INSTRUMENTS', 'CHECK'],
+                        ['SWITCHES / LANDING LIGHT', 'ON'],
+                        ['TIME', 'NOTE'],
+                        ['TRANSPONDER', 'ALT'],
+                        ['HEADING', 'ALIGNED WITH RUNWAY'],
+                        ['FLIGHT PLAN', 'COMPLETE']
+                    ]
+                },
+                {
+                    id: 'climb',
+                    title: 'CLIMB',
+                    badge: 'DV',
+                    subtitle: '上昇（1,000\' AGL到達後）',
+                    items: [
+                        ['PITCH FOR AIRSPEED', 'VY (67) OR VCC (70)'],
+                        ['FLAPS', 'UP (ABV OBSTACLES)'],
+                        ['THROTTLE', 'FULL'],
+                        ['MIXTURE', 'AS REQ (LEAN > 3000 FT)'],
+                        ['TRIM', 'SET'],
+                        ['TRAFFIC AVOIDANCE', 'EVERY 500 FT']
+                    ]
+                },
+                {
+                    id: 'cruise',
+                    title: 'CRUISE',
+                    badge: 'DV',
+                    subtitle: '巡航飛行',
+                    items: [
+                        ['PITCH', 'LEVEL / KIAS ACCELERATE'],
+                        ['THROTTLE', '1950-2550 RPM'],
+                        ['TRIM', 'SET'],
+                        ['MIXTURE', 'LEAN'],
+                        ['LANDING LIGHT', 'OFF'],
+                        ['ENGINE INSTRUMENTS', 'CHECK / MONITOR']
+                    ]
+                },
+                {
+                    id: 'descent_plan',
+                    title: 'DESCENT PLAN',
+                    badge: 'DV',
+                    subtitle: '降下計画',
+                    items: [
+                        ['RADIOS / ATIS', 'SET / RECEIVED'],
+                        ['ALTIMETER', 'SET'],
+                        ['DESCENT PROFILE', 'REVIEW'],
+                        ['DESCENT BRIEFING', 'COMPLETE'],
+                        ['FUEL SHUTOFF VALVE', 'ON'],
+                        ['MIXTURE', 'AS REQUIRED'],
+                        ['THROTTLE', 'AS REQUIRED'],
+                        ['CARBURETOR HEAT', 'AS REQUIRED'],
+                        ['LIGHTS', 'AS REQUIRED']
+                    ]
+                },
+                {
+                    id: 'before_landing',
+                    title: 'BEFORE LANDING',
+                    badge: 'DV',
+                    subtitle: '着陸前＆ファイナル',
+                    items: [
+                        ['SEATBELTS / SEATS', 'ON / SET'],
+                        ['FUEL SHUTOFF VALVE', 'ON'],
+                        ['CARBURETOR HEAT', 'ON'],
+                        ['FLAPS', 'AS REQUIRED (< 85 KIAS)'],
+                        ['LANDING LIGHT', 'ON'],
+                        ['[FINAL] STABILIZED APPROACH', 'CONFIRM'],
+                        ['[FINAL] MIXTURE', 'FULL RICH'],
+                        ['[FINAL] RUNWAY CLEARANCE', 'CONFIRM']
+                    ]
+                },
+                {
+                    id: 'after_landing',
+                    title: 'AFTER LANDING',
+                    badge: 'DV',
+                    subtitle: '着陸後',
+                    items: [
+                        ['THROTTLE', '1000 RPM'],
+                        ['RADIOS', 'SET'],
+                        ['FLAPS', 'UP'],
+                        ['TRIM', 'NEUTRAL'],
+                        ['CARBURETOR HEAT', 'OFF'],
+                        ['MIXTURE', 'GROUND LEAN'],
+                        ['LANDING LIGHT', 'OFF'],
+                        ['PITOT HEAT', 'OFF'],
+                        ['TRANSPONDER', 'ALT / SQUAWK 1200']
+                    ]
+                },
+                {
+                    id: 'shutdown',
+                    title: 'SHUTDOWN',
+                    badge: 'RD',
+                    subtitle: 'エンジン停止＆駐機',
+                    items: [
+                        ['BRAKES', 'APPLY'],
+                        ['THROTTLE', '1000 RPM'],
+                        ['ELECTRICAL SWITCHES', 'OFF'],
+                        ['GTN TRAFFIC AUDIO', 'OFF'],
+                        ['AVIONICS MASTER', 'OFF'],
+                        ['MIXTURE', 'IDLE CUTOFF'],
+                        ['IGNITION SWITCH', 'OFF / KEY OUT'],
+                        ['MASTER SWITCH', 'OFF'],
+                        ['CONTROL LOCK', 'INSTALL'],
+                        ['TIEDOWNS / CHOCKS', 'SECURE'],
+                        ['POST-FLIGHT INSPECTION', 'COMPLETE']
+                    ]
+                }
+            ],
+            brief: [
+                {
+                    id: 'pre_maneuver',
+                    title: 'PRE-MANEUVER',
+                    badge: 'MNVR',
+                    subtitle: 'マニューバ実施前確認',
+                    items: [
+                        ['1. ALTITUDE', 'SELECT APPROPRIATE'],
+                        ['2. CLEARING TURNS & ADS-B', 'TRAFFIC CLEAR'],
+                        ['3. FUEL SHUTOFF VALVE', 'ON'],
+                        ['4. FLAPS', '0°'],
+                        ['5. CARBURETOR HEAT', 'SET FOR CONFIG'],
+                        ['6. MIXTURE', 'SET FOR ALTITUDE'],
+                        ['7. THROTTLE', 'SET ENTRY AIRSPEED'],
+                        ['8. MAGNETOS', 'BOTH'],
+                        ['9. PRIMER', 'LOCKED'],
+                        ['10. SWITCHES', 'AS NECESSARY'],
+                        ['11. POSITION REPORT', 'COMPLETE'],
+                        ['12. EMERGENCY LANDING AREA', 'SELECTED']
+                    ]
+                },
+                {
+                    id: 'takeoff_brief',
+                    title: 'T/O BRIEF',
+                    badge: 'BRIEF',
+                    subtitle: 'TAKEOFF BRIEFING',
+                    items: [
+                        ['1. Threats', 'BRIEFED'],
+                        ['2. Plan — A) Departure Procedures', 'BRIEFED'],
+                        ['2. Plan — B) Runway Length and Takeoff Distance', 'BRIEFED'],
+                        ['2. Plan — C) Type of Takeoff', 'BRIEFED'],
+                        ['2. Plan — D) V speeds related to Takeoff', 'BRIEFED'],
+                        ['2. Plan — E) Abort Point (50/70 rule)', 'BRIEFED'],
+                        ['3. Considerations — A) Emergency procedures during Ground Roll', 'BRIEFED'],
+                        ['3. Considerations — B) Emergency procedures while airborne with usable runway', 'BRIEFED'],
+                        ['3. Considerations — C) Emergency procedures with no usable runway and below 1000\' AGL', 'BRIEFED'],
+                        ['3. Considerations — D) Emergency procedures above 1000\' AGL', 'BRIEFED'],
+                        ['3. Considerations — E) Other', 'BRIEFED']
+                    ]
+                },
+                {
+                    id: 'taxi_brief',
+                    title: 'TAXI BRIEF',
+                    badge: 'BRIEF',
+                    subtitle: 'TAXI BRIEFING',
+                    items: [
+                        ['1. Identify current aircraft position.', 'BRIEFED'],
+                        ['2. Brief taxi clearance / route using the airport diagram or EFB tools.', 'BRIEFED'],
+                        ['3. Positively identify the taxi clearance limit (runway, Hold position, etc.).', 'BRIEFED'],
+                        ['4. Identify any runway crossings in the taxi clearance / route.', 'BRIEFED'],
+                        ['5. Landing Light on when crossing runways.', 'ON WHEN CROSSING'],
+                        ['6. Identify airport Hot Spots and plan for any Threats they might create.', 'BRIEFED'],
+                        ['7. Identify wind direction.', 'BRIEFED']
+                    ]
+                },
+                {
+                    id: 'descent_brief',
+                    title: 'DESCENT BRIEF',
+                    badge: 'BRIEF',
+                    subtitle: 'DESCENT BRIEFING',
+                    items: [
+                        ['1. Threats', 'BRIEFED'],
+                        ['2. Plan — A) Current situation', 'BRIEFED'],
+                        ['2. Plan — B) Position and Distance to airport', 'BRIEFED'],
+                        ['2. Plan — C) Fuel state (gallons and TIME remaining)', 'BRIEFED'],
+                        ['2. Plan — D) Landing Light On', 'ON'],
+                        ['2. Plan — E) Other', 'BRIEFED'],
+                        ['2. Plan — F) VFR: Runway(s) in use', 'BRIEFED'],
+                        ['2. Plan — F) VFR: Pattern / Entry / TPA', 'BRIEFED'],
+                        ['2. Plan — F) VFR: Radio Frequencies', 'BRIEFED'],
+                        ['2. Plan — F) VFR: Identify Descent Point (if not already descending)', 'BRIEFED'],
+                        ['2. Plan — F) VFR: Potential errors specific to the arrival', 'BRIEFED'],
+                        ['2. Plan — G) IFR: Review approach plate', 'BRIEFED'],
+                        ['2. Plan — G) IFR: Runway(s) in use', 'BRIEFED'],
+                        ['2. Plan — G) IFR: Potential errors specific to the approach', 'BRIEFED'],
+                        ['3. Considerations — A) Any other nonstandard duties to perform (ex. VOR check)', 'BRIEFED'],
+                        ['3. Considerations — B) Other', 'BRIEFED']
+                    ]
+                }
+            ],
+            emergency: [
+                {
+                    id: 'eng_fail_roll',
+                    title: 'ENG FAIL ROLL',
+                    badge: 'EMERG',
+                    subtitle: '離陸滑走中エンジン不調',
+                    items: [
+                        ['1. THROTTLE', 'IDLE', true],
+                        ['2. BRAKE', 'APPLY', true],
+                        ['3. FLAPS', 'RETRACT', true],
+                        ['4. MIXTURE', 'IDLE CUTOFF', true],
+                        ['5. IGNITION SWITCH', 'OFF', true],
+                        ['6. MASTER SWITCH', 'OFF', true]
+                    ]
+                },
+                {
+                    id: 'eng_fail_to',
+                    title: 'ENG FAIL T/O',
+                    badge: 'EMERG',
+                    subtitle: '離陸直後/1000ft未満エンジン不調',
+                    items: [
+                        ['1. AIRSPEED', '60 KIAS FLAPS UP', true],
+                        ['2. CARBURETOR HEAT', 'ON', true],
+                        ['3. LANDING AREA', 'SELECT', true],
+                        ['4. MIXTURE', 'IDLE CUTOFF', true],
+                        ['5. FUEL SELECTOR', 'OFF', true],
+                        ['6. IGNITION SWITCH', 'OFF', true],
+                        ['7. FLAPS', 'AS REQUIRED', false],
+                        ['8. MASTER SWITCH', 'OFF', false],
+                        ['9. CABIN DOORS', 'UNLATCH', false],
+                        ['10. LAND', 'STRAIGHT AHEAD', false]
+                    ]
+                },
+                {
+                    id: 'eng_fail_flight',
+                    title: 'ENG FAIL FLT',
+                    badge: 'EMERG',
+                    subtitle: '飛行中エンジン不調（再始動）',
+                    items: [
+                        ['1. AIRSPEED', '60 KIAS', true],
+                        ['2. CARBURETOR HEAT', 'ON', true],
+                        ['3. LANDING AREA', 'SELECT', true],
+                        ['4. FUEL SHUTOFF VALVE', 'ON', false],
+                        ['5. MIXTURE', 'RICH', false],
+                        ['6. PRIMER', 'IN / LOCKED', false],
+                        ['7. IGNITION SWITCH', 'BOTH OR START', false]
+                    ]
+                },
+                {
+                    id: 'forced_landing',
+                    title: 'FORCED LAND',
+                    badge: 'EMERG',
+                    subtitle: '不時着陸（無動力）',
+                    items: [
+                        ['1. SEATS / SEATBELTS', 'SECURE', false],
+                        ['2. AIRSPEED', '65 KIAS UP / 60 KIAS DOWN', false],
+                        ['3. MIXTURE', 'IDLE CUTOFF', false],
+                        ['4. FUEL SHUTOFF VALVE', 'OFF', false],
+                        ['5. IGNITION SWITCH', 'OFF', false],
+                        ['6. FLAPS', 'AS REQ (30° REC)', false],
+                        ['7. PASSENGERS', 'BRIEF', false],
+                        ['8. MAYDAY CALL / SQUAWK', '121.5 / 7700', false],
+                        ['9. MASTER SWITCH', 'OFF', false],
+                        ['10. DOORS', 'UNLATCH', false],
+                        ['11. TOUCHDOWN', 'TAIL LOW', false],
+                        ['12. BRAKES', 'APPLY HEAVILY', false]
+                    ]
+                },
+                {
+                    id: 'fires_icing',
+                    title: 'FIRE & ICING',
+                    badge: 'EMERG',
+                    subtitle: '火災・電気系統・着氷対応',
+                    items: [
+                        ['[FLT FIRE] MIXTURE / FUEL / MASTER', 'IDLE CUTOFF / OFF / OFF', true],
+                        ['[FLT FIRE] CABIN AIR & HEAT', 'OFF', true],
+                        ['[FLT FIRE] AIRSPEED', '85 KIAS (IF NOT EXT)', true],
+                        ['[ELEC FIRE] MASTER / AVIONICS', 'OFF / OFF', true],
+                        ['[ELEC FIRE] ELECTRICAL SWITCHES', 'OFF', true],
+                        ['[ELEC FIRE] VENTS / CABIN AIR / HEAT', 'CLOSED / OFF', true],
+                        ['[WING FIRE] NAV / STROBE / LDG / PITOT', 'OFF', true],
+                        ['[CABIN FIRE] MASTER / VENTS / AIR', 'OFF / CLOSED / OFF', true],
+                        ['[ICING] PITOT HEAT / CABIN HEAT / DEFROST', 'ON / ON / OPEN', false]
+                    ]
+                }
+            ]
+        };
+
+        const STORAGE_KEY = 'haa_c152_efb_v3';
+
+        let appState = {
+            mainView: 'checklist', // 'checklist' | 'scratchpad' | 'charts' | 'calculator'
+            category: 'normal',    // 'normal' | 'brief' | 'emergency'
+            phaseIndexByCat: {
+                normal: 0,
+                brief: 0,
+                emergency: 0
+            },
+            checkedMap: {},
+            customItems: {}
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = {
+                        ...appState,
+                        ...parsed,
+                        phaseIndexByCat: {
+                            ...appState.phaseIndexByCat,
+                            ...(parsed.phaseIndexByCat || {})
+                        }
+                    };
+                }
+            } catch (e) {
+                console.warn('State load error:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('State save error:', e);
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast-msg');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove('show');
+            }, 2200);
+        }
+
+        // メインビュー切替（チェックリスト / 手書きメモ / チャート / 計算機）
+        function setMainView(view) {
+            appState.mainView = view;
+            saveState();
+
+            const chkView = document.getElementById('view-checklist');
+            const padView = document.getElementById('view-scratchpad');
+            const chartsView = document.getElementById('view-charts');
+            const calcView = document.getElementById('view-calculator');
+            const navChk = document.getElementById('nav-mode-checklist');
+            const navPad = document.getElementById('nav-mode-scratchpad');
+            const navCharts = document.getElementById('nav-mode-charts');
+            const navCalc = document.getElementById('nav-mode-calculator');
+
+            chkView.classList.add('hidden-view');
+            padView.classList.add('hidden-view');
+            if (chartsView) chartsView.classList.add('hidden-view');
+            if (calcView) calcView.classList.add('hidden-view');
+
+            navChk.classList.remove('active');
+            navPad.classList.remove('active');
+            if (navCharts) navCharts.classList.remove('active');
+            if (navCalc) navCalc.classList.remove('active');
+
+            if (view === 'scratchpad') {
+                padView.classList.remove('hidden-view');
+                navPad.classList.add('active');
+
+                requestAnimationFrame(() => {
+                    resizeScratchpadCanvas();
+                });
+            } else if (view === 'charts') {
+                if (chartsView) chartsView.classList.remove('hidden-view');
+                if (navCharts) navCharts.classList.add('active');
+                renderChartFolders();
+                renderChartList();
+            } else if (view === 'calculator') {
+                if (calcView) calcView.classList.remove('hidden-view');
+                if (navCalc) navCalc.classList.add('active');
+                updateFlightCalculators();
+            } else {
+                chkView.classList.remove('hidden-view');
+                navChk.classList.add('active');
+            }
+        }
+
+        function getCurrentPhase() {
+            const list = HAA_CHECKLIST_DATA[appState.category] || HAA_CHECKLIST_DATA.normal;
+            const idx = Math.min(Math.max(0, appState.phaseIndexByCat[appState.category] || 0), list.length - 1);
+            return { list, idx, phase: list[idx] };
+        }
+
+        function getPhaseItems(phase) {
+            const base = (phase.items || []).map((it, i) => ({
+                id: `${appState.category}_${phase.id}_b_${i}`,
+                challenge: it[0],
+                response: it[1],
+                isMemory: Boolean(it[2]),
+                isCustom: false
+            }));
+            const extraKey = `${appState.category}_${phase.id}`;
+            const extra = (appState.customItems[extraKey] || []).map((it, i) => ({
+                id: `${extraKey}_c_${i}`,
+                challenge: it.challenge,
+                response: it.response,
+                isMemory: false,
+                isCustom: true
+            }));
+            return [...base, ...extra];
+        }
+
+        function selectCategory(cat) {
+            appState.category = cat;
+            saveState();
+            setMainView('checklist');
+            updateCategoryButtons();
+            renderRightPhaseList();
+            renderChecklist();
+        }
+
+        function selectPhaseIndex(idx) {
+            appState.phaseIndexByCat[appState.category] = idx;
+            saveState();
+            setMainView('checklist');
+            renderRightPhaseList();
+            renderChecklist();
+        }
+
+        function updateCategoryButtons() {
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                const c = btn.getAttribute('data-cat');
+                if (c === appState.category) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        // 右端に縦並びのセクションボタンを描画
+        function renderRightPhaseList() {
+            const container = document.getElementById('right-phase-list');
+            if (!container) return;
+            const { list, idx } = getCurrentPhase();
+
+            container.innerHTML = list.map((p, i) => {
+                const items = getPhaseItems(p);
+                const doneCount = items.filter(it => appState.checkedMap[it.id]).length;
+                const allDone = items.length > 0 && doneCount === items.length;
+                const isActive = i === idx;
+
+                const cls = ['phase-nav-btn'];
+                if (isActive) cls.push('active');
+                else if (allDone) cls.push('done');
+
+                return `
+                    <button type="button" onclick="selectPhaseIndex(${i})" class="${cls.join(' ')}">
+                        <div class="phase-nav-title">${escapeHtml(p.title)} ${allDone ? '✓' : ''}</div>
+                        <div class="font-mono-tech phase-nav-meta">${doneCount}/${items.length} (${p.badge})</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderChecklist() {
+            const { phase } = getCurrentPhase();
+            const items = getPhaseItems(phase);
+
+            document.getElementById('current-phase-title').textContent = phase.title;
+            document.getElementById('current-phase-badge').textContent = phase.badge;
+            document.getElementById('current-phase-subtitle').textContent = phase.subtitle || '';
+
+            const doneCount = items.filter(it => Boolean(appState.checkedMap[it.id])).length;
+            const totalCount = items.length;
+            const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+            document.getElementById('phase-progress-text').textContent = `${doneCount} / ${totalCount}`;
+            document.getElementById('phase-progress-bar').style.width = `${pct}%`;
+
+            const container = document.getElementById('checklist-items-container');
+            container.innerHTML = items.map(it => {
+                const checked = Boolean(appState.checkedMap[it.id]);
+                const isLongResponse = String(it.response || '').length > 28;
+                const cardCls = ['check-card'];
+                if (checked) cardCls.push('is-done');
+                else if (it.isMemory) cardCls.push('is-memory');
+                if (isLongResponse) cardCls.push('is-long');
+
+                const chalCls = ['challenge-text'];
+                if (checked) chalCls.push('done');
+                if (it.isMemory) chalCls.push('memory');
+
+                if (isLongResponse) {
+                    return `
+                        <div role="button" tabindex="0" onclick="toggleItem('${it.id}')" class="${cardCls.join(' ')}">
+                            <div class="check-card-body">
+                                <div class="check-card-left">
+                                    <span class="${chalCls.join(' ')}">${escapeHtml(it.challenge)}</span>
+                                    ${it.isMemory ? '<span class="tag-memory">MEMORY</span>' : ''}
+                                    ${it.isCustom ? '<span class="tag-custom">CUSTOM</span>' : ''}
+                                </div>
+                                <div class="response-block ${checked ? 'done' : ''}">${escapeHtml(it.response)}</div>
+                            </div>
+                            <div class="checkbox-box ${checked ? 'checked' : ''}">${checked ? '✓' : ''}</div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div role="button" tabindex="0" onclick="toggleItem('${it.id}')" class="${cardCls.join(' ')}">
+                        <div class="check-card-left" style="flex: 1;">
+                            <span class="${chalCls.join(' ')}">${escapeHtml(it.challenge)}</span>
+                            ${it.isMemory ? '<span class="tag-memory">MEMORY</span>' : ''}
+                            ${it.isCustom ? '<span class="tag-custom">CUSTOM</span>' : ''}
+                        </div>
+                        <div class="check-card-right">
+                            <span class="font-mono-tech response-pill ${checked ? 'done' : ''}">${escapeHtml(it.response)}</span>
+                            <div class="checkbox-box ${checked ? 'checked' : ''}">${checked ? '✓' : ''}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleItem(itemId) {
+            appState.checkedMap[itemId] = !appState.checkedMap[itemId];
+            saveState();
+            renderChecklist();
+            renderRightPhaseList();
+        }
+
+        function resetCurrentPhase() {
+            const { phase } = getCurrentPhase();
+            const items = getPhaseItems(phase);
+            items.forEach(it => {
+                delete appState.checkedMap[it.id];
+            });
+            saveState();
+            renderChecklist();
+            renderRightPhaseList();
+            showToast(`${phase.title} をリセットしました`);
+        }
+
+        function resetAllChecklists() {
+            appState.checkedMap = {};
+            saveState();
+            renderChecklist();
+            renderRightPhaseList();
+            showToast('すべてのチェックをリセットしました');
+        }
+
+        function goToNextPhase() {
+            const { list, idx } = getCurrentPhase();
+            if (idx < list.length - 1) {
+                selectPhaseIndex(idx + 1);
+            } else {
+                const cats = ['normal', 'brief', 'emergency'];
+                const nextCatIdx = (cats.indexOf(appState.category) + 1) % cats.length;
+                appState.category = cats[nextCatIdx];
+                appState.phaseIndexByCat[appState.category] = 0;
+                saveState();
+                updateCategoryButtons();
+                renderRightPhaseList();
+                renderChecklist();
+                showToast('次のカテゴリへ移動しました');
+            }
+        }
+
+        // 項目追加モーダル
+        function openAddItemModal() {
+            document.getElementById('new-item-challenge').value = '';
+            document.getElementById('new-item-response').value = '';
+            document.getElementById('add-item-modal').classList.remove('hidden-modal');
+        }
+
+        function closeAddItemModal() {
+            document.getElementById('add-item-modal').classList.add('hidden-modal');
+        }
+
+        function confirmAddItem() {
+            const c = document.getElementById('new-item-challenge').value.trim();
+            const r = document.getElementById('new-item-response').value.trim() || 'CHECKED';
+            if (!c) {
+                showToast('項目名を入力してください');
+                return;
+            }
+            const { phase } = getCurrentPhase();
+            const key = `${appState.category}_${phase.id}`;
+            if (!appState.customItems[key]) appState.customItems[key] = [];
+            appState.customItems[key].push({ challenge: c, response: r });
+            saveState();
+            closeAddItemModal();
+            renderChecklist();
+            renderRightPhaseList();
+            showToast('項目を追加しました');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // ==================== 手書きメモ（スクラッチパッド） ====================
+        const padState = {
+            paper: 'grid',
+            color: '#0f172a',
+            sizeIndex: 1, // 0:細(2.5), 1:中(4.5), 2:太(8)
+            isEraser: false,
+            strokes: [],
+            history: [],
+            currentStroke: null,
+            drawing: false
+        };
+
+        function pushPadHistory() {
+            const snapshot = padState.strokes.map(st => ({
+                color: st.color,
+                width: st.width,
+                points: st.points.map(p => ({ x: p.x, y: p.y, pressure: p.pressure }))
+            }));
+            padState.history.push(snapshot);
+            if (padState.history.length > 40) {
+                padState.history.shift();
+            }
+        }
+
+        const PEN_SIZES = [
+            { label: '細', width: 2.5 },
+            { label: '中', width: 4.5 },
+            { label: '太', width: 8.0 }
+        ];
+
+        let canvasEl = null;
+        let ctx = null;
+
+        function initScratchpad() {
+            canvasEl = document.getElementById('scratchpad-canvas');
+            if (!canvasEl) return;
+            ctx = canvasEl.getContext('2d');
+
+            canvasEl.addEventListener('pointerdown', onPointerDown);
+            canvasEl.addEventListener('pointermove', onPointerMove);
+            canvasEl.addEventListener('pointerup', onPointerUp);
+            canvasEl.addEventListener('pointercancel', onPointerUp);
+            canvasEl.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+            canvasEl.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+            canvasEl.addEventListener('contextmenu', (e) => e.preventDefault());
+            window.addEventListener('resize', () => {
+                if (appState.mainView === 'scratchpad') resizeScratchpadCanvas();
+            });
+        }
+
+        function resizeScratchpadCanvas() {
+            if (!canvasEl) return;
+            const parent = canvasEl.parentElement;
+            if (!parent) return;
+            const rect = parent.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvasEl.width = Math.max(1, Math.floor(rect.width * dpr));
+            canvasEl.height = Math.max(1, Math.floor(rect.height * dpr));
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            redrawScratchpad();
+        }
+
+        function getCanvasPoint(e) {
+            const rect = canvasEl.getBoundingClientRect();
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top,
+                pressure: e.pressure && e.pressure > 0 ? e.pressure : 0.65
+            };
+        }
+
+        function onPointerDown(e) {
+            e.preventDefault();
+            if (window.getSelection) {
+                try { window.getSelection().removeAllRanges(); } catch (_) {}
+            }
+            canvasEl.setPointerCapture(e.pointerId);
+            padState.drawing = true;
+            const pt = getCanvasPoint(e);
+            const baseW = PEN_SIZES[padState.sizeIndex].width;
+            padState.currentStroke = {
+                color: padState.isEraser ? '#ffffff' : padState.color,
+                width: padState.isEraser ? baseW * 4.5 : baseW,
+                points: [pt]
+            };
+        }
+
+        function onPointerMove(e) {
+            if (!padState.drawing || !padState.currentStroke) return;
+            e.preventDefault();
+            const pt = getCanvasPoint(e);
+            padState.currentStroke.points.push(pt);
+            redrawScratchpad();
+        }
+
+        // ゴシゴシ（スクラッチ往復）判定＆交差ストローク消去（感度を少し下げて誤消去を防止）
+        function tryScrubErase(scrubStroke) {
+            if (padState.isEraser) return false;
+            const pts = scrubStroke.points;
+            if (!pts || pts.length < 18) return false;
+
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            let totalLen = 0;
+            let reversals = 0;
+            let prevDx = 0, prevDy = 0;
+
+            for (let i = 0; i < pts.length; i++) {
+                const p = pts[i];
+                if (p.x < minX) minX = p.x;
+                if (p.x > maxX) maxX = p.x;
+                if (p.y < minY) minY = p.y;
+                if (p.y > maxY) maxY = p.y;
+
+                if (i > 0) {
+                    const dx = p.x - pts[i - 1].x;
+                    const dy = p.y - pts[i - 1].y;
+                    const segLen = Math.hypot(dx, dy);
+                    totalLen += segLen;
+                    if (segLen > 4.0) {
+                        if (prevDx !== 0 || prevDy !== 0) {
+                            const dot = dx * prevDx + dy * prevDy;
+                            if (dot < -0.2) {
+                                reversals++;
+                            }
+                        }
+                        prevDx = dx;
+                        prevDy = dy;
+                    }
+                }
+            }
+
+            const diag = Math.hypot(maxX - minX, maxY - minY);
+            if (reversals >= 5 && diag > 24 && diag < 240 && totalLen > diag * 2.8) {
+                const pad = 10;
+                const box = {
+                    left: minX - pad,
+                    right: maxX + pad,
+                    top: minY - pad,
+                    bottom: maxY + pad
+                };
+
+                const nextStrokes = padState.strokes.filter(st => {
+                    if (st.color === '#ffffff') return true;
+                    return !st.points.some(sp =>
+                        sp.x >= box.left && sp.x <= box.right &&
+                        sp.y >= box.top && sp.y <= box.bottom
+                    );
+                });
+
+                if (nextStrokes.length < padState.strokes.length) {
+                    pushPadHistory();
+                    padState.strokes = nextStrokes;
+                    showToast('ゴシゴシ消去しました（「戻す」で復元可）');
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function onPointerUp(e) {
+            if (!padState.drawing) return;
+            padState.drawing = false;
+            if (padState.currentStroke && padState.currentStroke.points.length > 0) {
+                const erased = tryScrubErase(padState.currentStroke);
+                if (!erased) {
+                    pushPadHistory();
+                    padState.strokes.push(padState.currentStroke);
+                }
+            }
+            padState.currentStroke = null;
+            redrawScratchpad();
+        }
+
+        function redrawScratchpad() {
+            if (!canvasEl || !ctx) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = canvasEl.width / dpr;
+            const h = canvasEl.height / dpr;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+
+            drawPaperTemplate(ctx, w, h);
+
+            const allStrokes = padState.currentStroke
+                ? [...padState.strokes, padState.currentStroke]
+                : padState.strokes;
+
+            for (const stroke of allStrokes) {
+                if (!stroke.points || stroke.points.length === 0) continue;
+                ctx.save();
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = stroke.color;
+
+                if (stroke.points.length === 1) {
+                    const p = stroke.points[0];
+                    ctx.fillStyle = stroke.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, (stroke.width * (0.6 + p.pressure * 0.6)) / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    for (let i = 1; i < stroke.points.length; i++) {
+                        const p0 = stroke.points[i - 1];
+                        const p1 = stroke.points[i];
+                        const wStep = stroke.width * (0.6 + p1.pressure * 0.6);
+                        ctx.lineWidth = wStep;
+                        ctx.beginPath();
+                        ctx.moveTo(p0.x, p0.y);
+                        ctx.lineTo(p1.x, p1.y);
+                        ctx.stroke();
+                    }
+                }
+                ctx.restore();
+            }
+        }
+
+        function drawPaperTemplate(ctx, w, h) {
+            ctx.save();
+            const step = 28;
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= w; x += step) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= h; y += step) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function setPaperTemplate(type) {
+            padState.paper = 'grid';
+            const badge = document.getElementById('paper-label-badge');
+            if (badge) badge.textContent = '方眼';
+            const btn = document.getElementById('paper-btn-grid');
+            if (btn) btn.classList.add('active');
+            redrawScratchpad();
+        }
+
+        function setPenColor(hex, btnEl) {
+            padState.color = hex;
+            padState.isEraser = false;
+            updateEraserButton();
+
+            document.querySelectorAll('.pen-color-btn').forEach(b => {
+                b.classList.remove('selected');
+            });
+            if (btnEl) {
+                btnEl.classList.add('selected');
+            }
+        }
+
+        function cyclePenSize() {
+            padState.sizeIndex = (padState.sizeIndex + 1) % PEN_SIZES.length;
+            document.getElementById('pen-size-label').textContent = PEN_SIZES[padState.sizeIndex].label;
+        }
+
+        function toggleEraser() {
+            padState.isEraser = !padState.isEraser;
+            updateEraserButton();
+        }
+
+        function updateEraserButton() {
+            const btn = document.getElementById('eraser-btn');
+            if (!btn) return;
+            if (padState.isEraser) btn.classList.add('active-eraser');
+            else btn.classList.remove('active-eraser');
+        }
+
+        function undoStroke() {
+            if (padState.history.length > 0) {
+                padState.strokes = padState.history.pop();
+                redrawScratchpad();
+                showToast('1つ前の状態に戻しました');
+            } else if (padState.strokes.length > 0) {
+                padState.strokes.pop();
+                redrawScratchpad();
+            }
+        }
+
+        function clearScratchpad() {
+            if (padState.strokes.length > 0) {
+                pushPadHistory();
+            }
+            padState.strokes = [];
+            padState.currentStroke = null;
+            redrawScratchpad();
+            showToast('メモを消去しました（「戻す」で復元可）');
+        }
+
+        // ==================== ストップウォッチ ====================
+        const stopwatchState = {
+            running: false,
+            elapsedMs: 0,
+            lastTick: 0,
+            timerId: null
+        };
+
+        function formatStopwatch(ms) {
+            const totalTenths = Math.floor(ms / 100);
+            const tenths = totalTenths % 10;
+            const totalSeconds = Math.floor(totalTenths / 10);
+            const seconds = totalSeconds % 60;
+            const minutes = Math.floor(totalSeconds / 60);
+            const mm = String(minutes).padStart(2, '0');
+            const ss = String(seconds).padStart(2, '0');
+            return `${mm}:${ss}.${tenths}`;
+        }
+
+        function updateStopwatchUI() {
+            const disp = document.getElementById('stopwatch-display');
+            const btn = document.getElementById('stopwatch-toggle-btn');
+            if (disp) disp.textContent = formatStopwatch(stopwatchState.elapsedMs);
+            if (btn) {
+                if (stopwatchState.running) {
+                    btn.textContent = 'STOP';
+                    btn.className = 'btn-sw-stop';
+                } else {
+                    btn.textContent = 'START';
+                    btn.className = 'btn-sw-start';
+                }
+            }
+        }
+
+        function toggleStopwatch() {
+            if (stopwatchState.running) {
+                stopwatchState.elapsedMs += performance.now() - stopwatchState.lastTick;
+                stopwatchState.running = false;
+                if (stopwatchState.timerId) {
+                    clearInterval(stopwatchState.timerId);
+                    stopwatchState.timerId = null;
+                }
+            } else {
+                stopwatchState.lastTick = performance.now();
+                stopwatchState.running = true;
+                stopwatchState.timerId = setInterval(() => {
+                    const now = performance.now();
+                    const currentTotal = stopwatchState.elapsedMs + (now - stopwatchState.lastTick);
+                    const disp = document.getElementById('stopwatch-display');
+                    if (disp) disp.textContent = formatStopwatch(currentTotal);
+                }, 100);
+            }
+            updateStopwatchUI();
+        }
+
+        function resetStopwatch() {
+            stopwatchState.running = false;
+            stopwatchState.elapsedMs = 0;
+            stopwatchState.lastTick = 0;
+            if (stopwatchState.timerId) {
+                clearInterval(stopwatchState.timerId);
+                stopwatchState.timerId = null;
+            }
+            updateStopwatchUI();
+            showToast('ストップウォッチをリセットしました');
+        }
+
+        // ==================== フライト簡易計算機（反方位・横風成分） ====================
+        function normalizeHeadingDeg(raw) {
+            if (raw === '' || raw === null || raw === undefined || isNaN(Number(raw))) return null;
+            let val = Math.round(Number(raw));
+            if (val >= 1 && val <= 36) {
+                val = val * 10;
+            }
+            val = ((val % 360) + 360) % 360;
+            return val === 0 ? 360 : val;
+        }
+
+        function adjustHeading(delta) {
+            const inp = document.getElementById('calc-hdg-input');
+            if (!inp) return;
+            const cur = normalizeHeadingDeg(inp.value) || 360;
+            let next = ((cur + delta) % 360 + 360) % 360;
+            if (next === 0) next = 360;
+            inp.value = next;
+            updateFlightCalculators();
+        }
+
+        function setQuickWind(kt) {
+            const spdInp = document.getElementById('calc-wspd-input');
+            if (!spdInp) return;
+            spdInp.value = kt;
+            updateFlightCalculators();
+        }
+
+        function clearCalculatorInputs() {
+            ['calc-hdg-input', 'calc-rwy-input', 'calc-wdir-input', 'calc-wspd-input'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            updateFlightCalculators();
+        }
+
+        function updateFlightCalculators() {
+            // 1. 反方位計算
+            const hdgInp = document.getElementById('calc-hdg-input');
+            const recipValEl = document.getElementById('calc-recip-val');
+            const recipRwyEl = document.getElementById('calc-recip-rwy');
+            const hdg = hdgInp ? normalizeHeadingDeg(hdgInp.value) : null;
+
+            if (hdg !== null && recipValEl && recipRwyEl) {
+                let recip = (hdg + 180) % 360;
+                if (recip === 0) recip = 360;
+                const rwy1 = String(Math.round(hdg / 10) || 36).padStart(2, '0');
+                const rwy2 = String(Math.round(recip / 10) || 36).padStart(2, '0');
+                recipValEl.textContent = `${String(recip).padStart(3, '0')}°`;
+                recipRwyEl.textContent = `HDG ${String(hdg).padStart(3, '0')}° (RWY ${rwy1} ⇄ RWY ${rwy2})`;
+            } else if (recipValEl && recipRwyEl) {
+                recipValEl.textContent = '---°';
+                recipRwyEl.textContent = 'RWY -- ⇄ RWY --';
+            }
+
+            // 2. 横風・向かい風成分計算
+            const rwyInp = document.getElementById('calc-rwy-input');
+            const wdirInp = document.getElementById('calc-wdir-input');
+            const wspdInp = document.getElementById('calc-wspd-input');
+
+            const xwindBox = document.getElementById('calc-xwind-box');
+            const xwindVal = document.getElementById('calc-xwind-val');
+            const xwindDir = document.getElementById('calc-xwind-dir');
+            const hwindBox = document.getElementById('calc-hwind-box');
+            const hwindVal = document.getElementById('calc-hwind-val');
+            const hwindDir = document.getElementById('calc-hwind-dir');
+
+            if (!rwyInp || !wdirInp || !wspdInp || !xwindVal) return;
+
+            const rwyHdg = normalizeHeadingDeg(rwyInp.value);
+            const windDir = normalizeHeadingDeg(wdirInp.value);
+            const windSpd = wspdInp.value !== '' && !isNaN(Number(wspdInp.value)) ? Math.max(0, Number(wspdInp.value)) : null;
+
+            if (rwyHdg !== null && windDir !== null && windSpd !== null) {
+                let diff = ((windDir - rwyHdg + 540) % 360) - 180;
+                const rad = (diff * Math.PI) / 180;
+                const crosswind = Math.abs(Math.sin(rad) * windSpd);
+                const headwind = Math.cos(rad) * windSpd;
+
+                const xRounded = Math.round(crosswind * 10) / 10;
+                const hRounded = Math.round(Math.abs(headwind) * 10) / 10;
+
+                xwindVal.textContent = `${xRounded.toFixed(1)} kt`;
+                if (xRounded < 0.1) {
+                    xwindDir.textContent = '横風なし (直接正対/追い風)';
+                } else {
+                    const side = diff > 0 ? '右からの横風 (FROM RIGHT)' : '左からの横風 (FROM LEFT)';
+                    xwindDir.textContent = xRounded > 12 ? `${side} • 12kt超過注意` : side;
+                }
+
+                xwindBox.className = 'calc-result-box ' + (xRounded > 12 ? 'warn' : 'ok');
+
+                hwindVal.textContent = `${hRounded.toFixed(1)} kt`;
+                if (Math.abs(headwind) < 0.1) {
+                    hwindDir.textContent = `純横風 (角度差 ${Math.abs(diff)}°)`;
+                    hwindBox.className = 'calc-result-box';
+                } else if (headwind > 0) {
+                    hwindDir.textContent = `向かい風 HEADWIND (角度差 ${Math.abs(diff)}°)`;
+                    hwindBox.className = 'calc-result-box ok';
+                } else {
+                    hwindDir.textContent = `追い風 TAILWIND (角度差 ${Math.abs(diff)}°)`;
+                    hwindBox.className = 'calc-result-box warn';
+                }
+            } else {
+                xwindBox.className = 'calc-result-box';
+                hwindBox.className = 'calc-result-box';
+                xwindVal.textContent = '-- kt';
+                xwindDir.textContent = '滑走路・風向・風速を入力';
+                hwindVal.textContent = '-- kt';
+                hwindDir.textContent = '角度差: --°';
+            }
+        }
+
+        // ==================== チャート閲覧＆フォルダ管理 ====================
+        const CHART_META_KEY = 'haa_c152_chart_meta_v2';
+        const CHART_DB_NAME = 'haa_c152_charts_db';
+        const CHART_STORE_NAME = 'files';
+
+        // IndexedDBが使えない環境（サンドボックスiframe等）用のメモリフォールバック
+        const memoryChartBlobs = new Map();
+
+        const chartState = {
+            folders: [
+                { id: 'all', name: 'すべて', parentId: null, system: true }
+            ],
+            activeFolderId: 'all',
+            charts: [], // { id, name, folderId, mimeType, addedAt }
+            selectedChartId: null,
+            renamingChartId: null,
+            zoom: 1.0,
+            rotation: 0,
+            activeObjectUrl: null
+        };
+
+        function initChartsModule() {
+            try {
+                const raw = localStorage.getItem(CHART_META_KEY) || localStorage.getItem('haa_c152_chart_meta_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.folders)) {
+                        const customFolders = parsed.folders
+                            .filter(f => f && !f.system && f.id !== 'apd' && f.id !== 'iap')
+                            .map(f => ({
+                                ...f,
+                                parentId: f.parentId || 'all'
+                            }));
+                        chartState.folders = [{ id: 'all', name: 'すべて', parentId: null, system: true }, ...customFolders];
+                    }
+                    if (Array.isArray(parsed.charts)) {
+                        chartState.charts = parsed.charts.map(c => ({
+                            ...c,
+                            folderId: (c.folderId === 'apd' || c.folderId === 'iap') ? 'all' : (c.folderId || 'all')
+                        }));
+                    }
+                    if (parsed.activeFolderId && chartState.folders.some(f => f.id === parsed.activeFolderId)) {
+                        chartState.activeFolderId = parsed.activeFolderId;
+                    } else {
+                        chartState.activeFolderId = 'all';
+                    }
+                }
+            } catch (e) {
+                console.warn('Chart meta load error:', e);
+            }
+            saveChartMeta();
+            renderChartFolders();
+            renderChartList();
+        }
+// ... existing code ... -->
+        function getFolderPath(folderId) {
+            const path = [];
+            let curId = folderId;
+            const visited = new Set();
+            while (curId && !visited.has(curId)) {
+                visited.add(curId);
+                const f = chartState.folders.find(item => item.id === curId);
+                if (!f) break;
+                path.unshift(f);
+                curId = f.parentId;
+            }
+            if (path.length === 0 || path[0].id !== 'all') {
+                const root = chartState.folders.find(f => f.id === 'all');
+                if (root) path.unshift(root);
+            }
+            return path;
+        }
+
+        function getDescendantFolderIds(rootId) {
+            const result = new Set([rootId]);
+            let added = true;
+            while (added) {
+                added = false;
+                for (const f of chartState.folders) {
+                    if (f.parentId && result.has(f.parentId) && !result.has(f.id)) {
+                        result.add(f.id);
+                        added = true;
+                    }
+                }
+            }
+            return result;
+        }
+
+        function renderChartFolders() {
+            const strip = document.getElementById('chart-folder-strip');
+            if (!strip) return;
+
+            const path = getFolderPath(chartState.activeFolderId);
+            const subFolders = chartState.folders.filter(f => !f.system && (f.parentId || 'all') === chartState.activeFolderId);
+
+            const pathHtml = path.map((f, idx) => {
+                const isLast = idx === path.length - 1;
+                const sep = idx > 0 ? '<span style="color:#94a3b8; font-weight:800; flex-shrink:0;">›</span>' : '';
+                return `${sep}<button type="button" onclick="selectChartFolder('${f.id}')" class="folder-chip ${isLast ? 'active' : ''}">${escapeHtml(f.name)}</button>`;
+            }).join('');
+
+            const subHtml = subFolders.map(f => {
+                return `<button type="button" onclick="selectChartFolder('${f.id}')" class="folder-chip" style="border-style:dashed; border-color:#0284c7; color:#0369a1; background-color:#f0f9ff;">📁 ${escapeHtml(f.name)}</button>`;
+            }).join('');
+
+            strip.innerHTML = pathHtml + (subHtml ? `<span style="color:#cbd5e1; margin:0 2px; flex-shrink:0;">|</span>${subHtml}` : '');
+
+            const curFolder = chartState.folders.find(f => f.id === chartState.activeFolderId);
+            const delBtn = document.getElementById('delete-folder-btn');
+            if (delBtn) {
+                delBtn.style.display = curFolder && !curFolder.system ? 'inline-block' : 'none';
+            }
+        }
+
+        function selectChartFolder(folderId) {
+            chartState.activeFolderId = folderId;
+            saveChartMeta();
+            renderChartFolders();
+            renderChartList();
+        }
+
+        function saveChartMeta() {
+            try {
+                localStorage.setItem(CHART_META_KEY, JSON.stringify({
+                    folders: chartState.folders,
+                    activeFolderId: chartState.activeFolderId,
+                    charts: chartState.charts
+                }));
+            } catch (e) {
+                console.warn('Chart meta save error:', e);
+            }
+        }
+
+        function openChartDb() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) {
+                    reject(new Error('IndexedDB unavailable'));
+                    return;
+                }
+                const req = indexedDB.open(CHART_DB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(CHART_STORE_NAME)) {
+                        db.createObjectStore(CHART_STORE_NAME);
+                    }
+                };
+                req.onsuccess = (e) => resolve(e.target.result);
+                req.onerror = (e) => reject(e.target.error || new Error('DB open failed'));
+            });
+        }
+
+        async function putChartBlob(id, blob) {
+            memoryChartBlobs.set(id, blob);
+            try {
+                const db = await openChartDb();
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction(CHART_STORE_NAME, 'readwrite');
+                    tx.objectStore(CHART_STORE_NAME).put(blob, id);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = (e) => reject(e.target.error);
+                });
+            } catch (e) {
+                console.warn('IndexedDB fallback to memory:', e);
+            }
+        }
+
+        async function getChartBlob(id) {
+            if (memoryChartBlobs.has(id)) {
+                return memoryChartBlobs.get(id);
+            }
+            try {
+                const db = await openChartDb();
+                const blob = await new Promise((resolve, reject) => {
+                    const tx = db.transaction(CHART_STORE_NAME, 'readonly');
+                    const req = tx.objectStore(CHART_STORE_NAME).get(id);
+                    req.onsuccess = (e) => resolve(e.target.result || null);
+                    req.onerror = (e) => reject(e.target.error);
+                });
+                if (blob) memoryChartBlobs.set(id, blob);
+                return blob;
+            } catch (e) {
+                console.warn('IndexedDB read fallback:', e);
+                return null;
+            }
+        }
+
+        async function removeChartBlob(id) {
+            memoryChartBlobs.delete(id);
+            try {
+                const db = await openChartDb();
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction(CHART_STORE_NAME, 'readwrite');
+                    tx.objectStore(CHART_STORE_NAME).delete(id);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = (e) => reject(e.target.error);
+                });
+            } catch (e) {
+                console.warn('IndexedDB delete fallback:', e);
+            }
+        }
+
+        function openCreateFolderModal() {
+            const inp = document.getElementById('new-folder-name');
+            if (inp) inp.value = '';
+            const titleEl = document.querySelector('#create-folder-modal .modal-title');
+            const curFolder = chartState.folders.find(f => f.id === chartState.activeFolderId);
+            if (titleEl) {
+                titleEl.textContent = curFolder && !curFolder.system
+                    ? `「${curFolder.name}」内にフォルダを作成`
+                    : 'チャートフォルダを作成';
+            }
+            document.getElementById('create-folder-modal').classList.remove('hidden-modal');
+        }
+
+        function closeCreateFolderModal() {
+            document.getElementById('create-folder-modal').classList.add('hidden-modal');
+        }
+
+        function confirmCreateFolder() {
+            const inp = document.getElementById('new-folder-name');
+            const name = inp ? inp.value.trim() : '';
+            if (!name) {
+                showToast('フォルダ名を入力してください');
+                return;
+            }
+            const id = 'fld_' + Date.now();
+            const parentId = chartState.activeFolderId || 'all';
+            chartState.folders.push({ id, name, parentId, system: false });
+            chartState.activeFolderId = id;
+            saveChartMeta();
+            closeCreateFolderModal();
+            renderChartFolders();
+            renderChartList();
+            showToast(`フォルダ「${name}」を作成しました`);
+        }
+
+        function deleteCurrentFolder() {
+            const cur = chartState.folders.find(f => f.id === chartState.activeFolderId);
+            if (!cur || cur.system) return;
+            const parentId = cur.parentId || 'all';
+            const removeIds = getDescendantFolderIds(cur.id);
+            chartState.charts.forEach(c => {
+                if (removeIds.has(c.folderId)) c.folderId = parentId;
+            });
+            chartState.folders = chartState.folders.filter(f => !removeIds.has(f.id));
+            chartState.activeFolderId = parentId;
+            saveChartMeta();
+            renderChartFolders();
+            renderChartList();
+            showToast(`フォルダ「${cur.name}」を削除しました`);
+        }
+
+        async function handleChartFilesSelected(event) {
+            const files = event.target && event.target.files ? Array.from(event.target.files) : [];
+            if (files.length === 0) return;
+
+            const targetFolder = chartState.activeFolderId || 'all';
+            let lastId = null;
+
+            for (const f of files) {
+                const id = 'cht_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                await putChartBlob(id, f);
+                chartState.charts.unshift({
+                    id,
+                    name: f.name,
+                    folderId: targetFolder,
+                    mimeType: f.type || (f.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png'),
+                    addedAt: Date.now()
+                });
+                lastId = id;
+            }
+
+            if (event.target) event.target.value = '';
+            saveChartMeta();
+            renderChartFolders();
+            renderChartList();
+            if (lastId) {
+                await openChartItem(lastId);
+            }
+            showToast(`${files.length} 件のチャートを追加しました`);
+        }
+
+        function renderChartList() {
+            const container = document.getElementById('chart-list-container');
+            const countEl = document.getElementById('chart-folder-count');
+            if (!container) return;
+
+            const subFolders = chartState.folders.filter(f => !f.system && (f.parentId || 'all') === chartState.activeFolderId);
+            const filtered = chartState.activeFolderId === 'all'
+                ? chartState.charts
+                : chartState.charts.filter(c => c.folderId === chartState.activeFolderId);
+
+            if (countEl) {
+                countEl.textContent = subFolders.length > 0
+                    ? `フォルダ ${subFolders.length} / ${filtered.length} 件`
+                    : `${filtered.length} 件`;
+            }
+
+            if (subFolders.length === 0 && filtered.length === 0) {
+                container.innerHTML = `<div style="font-size:12px; color:#64748b; text-align:center; padding:16px 8px;">このフォルダにチャートはありません</div>`;
+                return;
+            }
+
+            const folderCardsHtml = subFolders.map(f => {
+                const descIds = getDescendantFolderIds(f.id);
+                const itemCount = chartState.charts.filter(c => descIds.has(c.folderId)).length;
+                return `
+                    <div role="button" tabindex="0" onclick="selectChartFolder('${f.id}')" class="chart-file-btn" style="background-color:#f0f9ff; border-color:#bae6fd;">
+                        <div class="chart-file-name" style="color:#0369a1;">📁 ${escapeHtml(f.name)}</div>
+                        <div class="chart-file-meta">
+                            <span>FOLDER (${itemCount}件)</span>
+                            <span style="color:#0284c7; font-weight:800;">開く ›</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const chartCardsHtml = filtered.map(c => {
+                const isSelected = c.id === chartState.selectedChartId;
+                const isPdf = (c.mimeType || '').includes('pdf');
+                return `
+                    <div role="button" tabindex="0" onclick="openChartItem('${c.id}')" class="chart-file-btn ${isSelected ? 'active' : ''}">
+                        <div class="chart-file-name">${escapeHtml(c.name)}</div>
+                        <div class="chart-file-meta">
+                            <span>${isPdf ? 'PDF' : 'IMAGE'}</span>
+                            <div style="display:flex; align-items:center; gap:4px;">
+                                <button type="button" onclick="event.stopPropagation(); openRenameChartModal('${c.id}')" style="border:1px solid #bae6fd; background:#ffffff; color:#0284c7; border-radius:6px; font-weight:800; font-size:11px; cursor:pointer; padding:2px 6px;">名前変更</button>
+                                <button type="button" onclick="event.stopPropagation(); deleteChartItem('${c.id}')" style="border:none; background:transparent; color:#be123c; font-weight:800; font-size:11px; cursor:pointer; padding:2px 4px;">削除</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = folderCardsHtml + chartCardsHtml;
+        }
+
+        async function openChartItem(chartId) {
+            const item = chartState.charts.find(c => c.id === chartId);
+            const pane = document.getElementById('chart-viewer-pane');
+            if (!item || !pane) return;
+
+            chartState.selectedChartId = chartId;
+            chartState.zoom = 1.0;
+            chartState.rotation = 0;
+            updateZoomLabel();
+            renderChartList();
+
+            const blob = await getChartBlob(chartId);
+            if (!blob) {
+                pane.innerHTML = `<div class="chart-empty-state"><div style="font-weight:800;">チャートデータが見つかりません</div><div style="font-size:12px;">再度「+ チャート追加」から読み込んでください。</div></div>`;
+                return;
+            }
+
+            if (chartState.activeObjectUrl) {
+                URL.revokeObjectURL(chartState.activeObjectUrl);
+                chartState.activeObjectUrl = null;
+            }
+            const url = URL.createObjectURL(blob);
+            chartState.activeObjectUrl = url;
+
+            const isPdf = (item.mimeType || '').includes('pdf') || item.name.toLowerCase().endsWith('.pdf');
+            if (isPdf) {
+                pane.innerHTML = `
+                    <div class="chart-pdf-wrap">
+                        <iframe id="active-chart-pdf" src="${url}" class="chart-pdf-frame" title="${escapeHtml(item.name)}"></iframe>
+                    </div>
+                `;
+            } else {
+                pane.innerHTML = `
+                    <div id="active-chart-stage" class="chart-img-stage">
+                        <img src="${url}" alt="${escapeHtml(item.name)}">
+                    </div>
+                `;
+            }
+        }
+
+        async function deleteChartItem(chartId) {
+            chartState.charts = chartState.charts.filter(c => c.id !== chartId);
+            await removeChartBlob(chartId);
+            saveChartMeta();
+
+            if (chartState.selectedChartId === chartId) {
+                chartState.selectedChartId = null;
+                const pane = document.getElementById('chart-viewer-pane');
+                if (pane) {
+                    pane.innerHTML = `<div class="chart-empty-state"><div style="font-size:16px; font-weight:800; color:#0f172a;">チャートが選択されていません</div><div style="font-size:13px;">右側のリストからチャートを選択するか、「+ チャート追加」から読み込んでください。</div></div>`;
+                }
+            }
+            renderChartList();
+            showToast('チャートを削除しました');
+        }
+
+        function openRenameChartModal(chartId) {
+            const item = chartState.charts.find(c => c.id === chartId);
+            if (!item) return;
+            chartState.renamingChartId = chartId;
+            const inp = document.getElementById('rename-chart-input');
+            if (inp) inp.value = item.name;
+            document.getElementById('rename-chart-modal').classList.remove('hidden-modal');
+        }
+
+        function closeRenameChartModal() {
+            chartState.renamingChartId = null;
+            document.getElementById('rename-chart-modal').classList.add('hidden-modal');
+        }
+
+        function confirmRenameChart() {
+            if (!chartState.renamingChartId) return;
+            const inp = document.getElementById('rename-chart-input');
+            const newName = inp ? inp.value.trim() : '';
+            if (!newName) {
+                showToast('名前を入力してください');
+                return;
+            }
+            const item = chartState.charts.find(c => c.id === chartState.renamingChartId);
+            if (item) {
+                item.name = newName;
+                saveChartMeta();
+                renderChartList();
+                showToast('チャート名を変更しました');
+            }
+            closeRenameChartModal();
+        }
+
+        function zoomChart(delta) {
+            chartState.zoom = Math.min(3.5, Math.max(0.4, Math.round((chartState.zoom + delta) * 10) / 10));
+            applyChartTransform();
+        }
+
+        function rotateChart(degDelta) {
+            chartState.rotation = ((chartState.rotation + degDelta) % 360 + 360) % 360;
+            applyChartTransform();
+        }
+
+        function resetChartTransform() {
+            chartState.zoom = 1.0;
+            chartState.rotation = 0;
+            applyChartTransform();
+        }
+
+        function applyChartTransform() {
+            updateZoomLabel();
+            const stage = document.getElementById('active-chart-stage');
+            const pdf = document.getElementById('active-chart-pdf');
+            const transformStr = `scale(${chartState.zoom}) rotate(${chartState.rotation}deg)`;
+            if (stage) {
+                stage.style.transform = transformStr;
+            }
+            if (pdf) {
+                pdf.style.transform = transformStr;
+            }
+        }
+
+        function updateZoomLabel() {
+            const lbl = document.getElementById('chart-zoom-label');
+            if (lbl) lbl.textContent = `${Math.round(chartState.zoom * 100)}%`;
+        }
+
+        // ==================== 初期化 ====================
+        let appBooted = false;
+        function bootApp() {
+            if (appBooted) return;
+            appBooted = true;
+            loadState();
+            updateCategoryButtons();
+            renderRightPhaseList();
+            renderChecklist();
+            initScratchpad();
+            initChartsModule();
+            updateStopwatchUI();
+            updateFlightCalculators();
+            setMainView(appState.mainView || 'checklist');
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootApp);
+        } else {
+            bootApp();
+        }
+        window.addEventListener('load', bootApp);
+    </script>
+</body>
+</html>
